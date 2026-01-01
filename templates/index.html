@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Defined Hybrid Quantum Models</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #f9fafb, #e5e7eb);
+      color: #111827;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      padding: 30px 40px;
+      width: 100%;
+      max-width: 900px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+    h1 { font-size: 1.9em; font-weight: 600; margin-bottom: 8px; text-align: center; }
+    p.subtitle { color: #6b7280; margin-bottom: 20px; text-align: center; }
+    label { display: block; font-weight: 500; margin-top: 15px; margin-bottom: 6px; }
+    input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 15px; }
+    input:focus, select:focus { border-color: #2563eb; outline: none; }
+    .actions { margin-top: 20px; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; }
+    button { padding: 12px 22px; border: none; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 15px; transition: 0.3s; }
+    button.primary { background: #2563eb; color: #fff; }
+    button.primary:hover { background: #1e40af; }
+    button.secondary { background: #f3f4f6; border: 1px solid #d1d5db; }
+    button.secondary:hover { background: #e5e7eb; }
+    .summary-box, .train-results { margin-top: 30px; padding: 20px; background: #1f2937; color: #d1d5db; border-radius: 10px; font-family: monospace; font-size: 14px; white-space: pre-wrap; overflow-x: auto; max-height: 400px; }
+    .summary-title { font-weight: 600; margin-top: 20px; margin-bottom: 10px; }
+    img.confusion { margin-top: 20px; max-width: 100%; border-radius: 10px; }
+    .row { display: flex; gap: 15px; flex-wrap: wrap; }
+    .col { flex: 1; min-width: 120px; }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="card">
+    <h1>User Defined Hybrid Quantum Models</h1>
+    <p class="subtitle">Configure classical and quantum layers and train your hybrid model</p>
+
+    <form method="post" enctype="multipart/form-data">
+      <label>Number of Features</label>
+      <input type="number" name="num_feature" value="{{ num_feature }}" required>
+
+      <div class="row">
+        <div class="col">
+          <label>Neural Network</label>
+          <select name="optioncircuit">
+            <option value="ANN" {% if optioncircuit=="ANN" %}selected{% endif %}>ANN</option>
+            <option value="CNN" {% if optioncircuit=="CNN" %}selected{% endif %}>CNN</option>
+            <option value="LSTM" {% if optioncircuit=="LSTM" %}selected{% endif %}>LSTM</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>Quantum Network</label>
+          <select name="quantumcircuit">
+            <option value="Basic Entangling" {% if quantumcircuit=="Basic Entangling" %}selected{% endif %}>Basic Entangling</option>
+            <option value="Strongly Entangling" {% if quantumcircuit=="Strongly Entangling" %}selected{% endif %}>Strongly Entangling</option>
+            <option value="TTN" {% if quantumcircuit=="TTN" %}selected{% endif %}>TTN</option>
+            <option value="MPS" {% if quantumcircuit=="MPS" %}selected{% endif %}>MPS</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Add Layer</label>
+      <select name="selectlayers">
+        {% if optioncircuit=="ANN" %}
+          <option value="dense" {% if selectlayers=="dense" %}selected{% endif %}>Dense</option>
+          <option value="dropout" {% if selectlayers=="dropout" %}selected{% endif %}>Dropout</option>
+        {% elif optioncircuit=="CNN" %}
+          <option value="conv" {% if selectlayers=="conv" %}selected{% endif %}>Conv1D</option>
+          <option value="Max_pooling" {% if selectlayers=="Max_pooling" %}selected{% endif %}>Max Pooling</option>
+          <option value="dense" {% if selectlayers=="dense" %}selected{% endif %}>Dense</option>
+          <option value="dropout" {% if selectlayers=="dropout" %}selected{% endif %}>Dropout</option>
+          <option value="flatten" {% if selectlayers=="flatten" %}selected{% endif %}>Flatten</option>
+        {% elif optioncircuit=="LSTM" %}
+          <option value="lstm" {% if selectlayers=="lstm" %}selected{% endif %}>LSTM</option>
+          <option value="dense" {% if selectlayers=="dense" %}selected{% endif %}>Dense</option>
+          <option value="dropout" {% if selectlayers=="dropout" %}selected{% endif %}>Dropout</option>
+          <option value="flatten" {% if selectlayers=="flatten" %}selected{% endif %}>Flatten</option>
+        {% endif %}
+      </select>
+
+      <!-- Dynamic Layer Inputs -->
+      {% if selectlayers=="dense" %}
+        <div class="row">
+          <div class="col">
+            <input type="number" name="hiddennode" placeholder="Hidden nodes" value="{{ hiddennode }}">
+          </div>
+          <div class="col">
+            <input type="text" name="activ" placeholder="Activation (relu, softmax)" value="{{ activ }}">
+          </div>
+        </div>
+      {% elif selectlayers=="dropout" %}
+        <input type="number" step="0.1" min="0" max="1" name="dropout" placeholder="Dropout rate" value="{{ dropout }}">
+      {% elif selectlayers=="conv" %}
+        <div class="row">
+          <div class="col">
+            <input type="number" name="numfilter" placeholder="Number of filters" value="{{ numfilter }}">
+          </div>
+          <div class="col">
+            <input type="number" name="k_size" placeholder="Kernel size" value="{{ k_size }}">
+          </div>
+          <div class="col">
+            <input type="text" name="activ" placeholder="Activation" value="{{ activ }}">
+          </div>
+        </div>
+      {% elif selectlayers=="Max_pooling" %}
+        <input type="number" name="max_pool_size" placeholder="Max Pooling size" value="{{ max_pool_size }}">
+      {% elif selectlayers=="lstm" %}
+        <div class="row">
+          <div class="col">
+            <input type="number" name="numnode" placeholder="Number of nodes" value="{{ numnode }}">
+          </div>
+          <div class="col">
+            <input type="text" name="r_sequence" placeholder="Return sequence (True/False)" value="{{ r_sequence }}">
+          </div>
+          <div class="col">
+            <input type="text" name="activ" placeholder="Activation" value="{{ activ }}">
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="actions">
+        <button type="submit" class="primary" name="action" value="submit_layer">Submit Layer</button>
+        <button type="submit" class="secondary" name="action" value="clear_model">Clear Model</button>
+      </div>
+
+      <label>Upload CSV file (last column as label)</label>
+      <input type="file" name="uploaded_file">
+
+      <div class="row">
+        <div class="col">
+          <input type="number" step="0.01" name="testpercentage" placeholder="Test sample %" value="{{ testpercentage }}">
+        </div>
+        <div class="col">
+          <input type="number" name="epochnum" placeholder="Epochs" value="{{ epochnum }}">
+        </div>
+        <div class="col">
+          <input type="number" name="batchnum" placeholder="Batch size" value="{{ batchnum }}">
+        </div>
+      </div>
+
+      <!-- Quantum layer inputs -->
+      {% if quantumcircuit=="Basic Entangling" %}
+        <div class="row">
+          <div class="col">
+            <input type="number" name="n_layers" placeholder="Number of quantum layers" value="{{ n_layers }}">
+          </div>
+          <div class="col">
+            <input type="number" name="n_qubits" placeholder="Number of qubits" value="{{ n_qubits }}">
+          </div>
+        </div>
+      {% elif quantumcircuit in ["TTN","MPS"] %}
+        <div class="row">
+          <div class="col">
+            <input type="number" name="t_qubits" placeholder="Number of qubits" value="{{ t_qubits }}">
+          </div>
+          <div class="col">
+            <input type="text" name="gate" placeholder="Gate RX,RY,RZ" value="{{ gate }}">
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="actions">
+        <button type="submit" class="primary" name="action" value="train_model">Train Model</button>
+      </div>
+    </form>
+
+    <!-- Model Summary -->
+    {% if summary %}
+      <div class="summary-title">Model Summary:</div>
+      <div class="summary-box">{{ summary }}</div>
+    {% endif %}
+
+    <!-- Training Results -->
+    {% if train_results %}
+      <div class="summary-title">Training Results:</div>
+      <div class="train-results">
+        Loss: {{ train_results.loss }}<br>
+        Accuracy: {{ train_results.accuracy }}
+      </div>
+      <img src="{{ train_results.confusion_path }}" alt="Confusion Matrix" class="confusion">
+    {% endif %}
+  </div>
+</body>
+</html>  
